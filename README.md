@@ -52,4 +52,12 @@ flowchart TD
 ## 4. Key Product Trade-offs & Guardrail Decisions
 * **Precision over Recall (Safe Abstention):** When retrieved documents fall below a `0.85` grounding confidence threshold, the Eval Judge blocks synthesis and flags **"No Solution Available"** rather than risking a hallucinated mitigation.
 * **Verification Latency vs. Operational Velocity:** Adding an automated Grounding Judge adds ~1.2 seconds of inference latency—negligible compared to reducing Mean Time to Mitigate (TTM) from **47.0 minutes to 6.4 minutes**.
+
+---
+
+## 5. License & Copyright
+Copyright © 2026 Devagnanam Jayaseelan. All rights reserved.
+
+This project is licensed under the [MIT License](LICENSE) — you are free to view, fork, and reference this architecture for educational and evaluation purposes with attribution.
+
 * **Read-Only MCP Blast-Radius Control:** All MCP connectors (Kusto telemetry, policy configuration, git history) operate under strict read-only permissions; remediation steps require explicit human-in-the-loop approval.
