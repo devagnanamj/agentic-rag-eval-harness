@@ -24,7 +24,7 @@ flowchart TD
     A[Incoming Stream: ICMs, Bugs, RFCs] --> B[Pod 1: Ingestion & PII Redaction]
     B --> C[Pod 2: Hybrid RAG + MCP Connectors\nHistoric ICMs • Runbooks • Kusto Telemetry • Policy State]
     C --> D[Pod 3: Root-Cause Synthesis & Confidence Ranking]
-    D --> E{Pod 4: Automated Eval & Grounding Judge}
+    D --> E{Pod 4: Automated Eval - LLM-as-a-Judge & Grounding Gate}
     E -- Pass: Groundedness >= 0.85 --> F[Ranked Recommendations + Citations]
     E -- Fail / Low Confidence --> G[Abstain & Escalate to Deep-Search / SME]
     F --> H{Pod 5: Human-in-the-Loop Validation}
