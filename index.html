@@ -1,0 +1,1106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Enterprise Security & Compliance AI Triage & Executive Reporting Workbench</title>
+  <style>
+    :root {
+      --bg: #0b1120;
+      --surface: #111827;
+      --surface-2: #1f2937;
+      --border: #374151;
+      --text: #f3f4f6;
+      --muted: #9ca3af;
+      --accent: #3b82f6;
+      --accent-hover: #2563eb;
+      --green: #10b981;
+      --green-bg: rgba(16, 185, 129, 0.12);
+      --amber: #f59e0b;
+      --amber-bg: rgba(245, 158, 11, 0.12);
+      --red: #ef4444;
+      --red-bg: rgba(239, 68, 68, 0.12);
+      --purple: #8b5cf6;
+      --purple-bg: rgba(139, 92, 246, 0.12);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      padding: 20px;
+    }
+
+    .container { max-width: 1360px; margin: 0 auto; }
+
+    /* Header */
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+      padding-bottom: 16px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 16px;
+    }
+    .title-group h1 { font-size: 1.4rem; font-weight: 700; letter-spacing: -0.02em; }
+    .title-group p { color: var(--muted); font-size: 0.86rem; margin-top: 2px; }
+    .badges { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+    .badge {
+      font-size: 0.74rem;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-weight: 600;
+      border: 1px solid var(--border);
+      background: var(--surface);
+    }
+    .badge.blue { color: #60a5fa; border-color: rgba(59,130,246,0.4); }
+    .badge.purple { color: #a78bfa; border-color: rgba(139,92,246,0.4); }
+    .badge.green { color: #34d399; border-color: rgba(16,185,129,0.4); }
+
+    /* Model Runtime Config Bar */
+    .runtime-bar {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 16px;
+      margin-bottom: 18px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .runtime-controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      flex: 1;
+    }
+    .runtime-controls label { font-size: 0.78rem; color: var(--muted); font-weight: 600; text-transform: uppercase; }
+    .runtime-controls select, .runtime-controls input {
+      width: auto;
+      margin: 0;
+      padding: 6px 10px;
+      font-size: 0.82rem;
+    }
+    .runtime-controls input.endpoint-input { min-width: 240px; }
+    .runtime-controls input.key-input { min-width: 170px; }
+    .status-dot {
+      display: inline-block;
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--green);
+      margin-right: 6px;
+    }
+
+    /* KPI Telemetry Strip */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(205px, 1fr));
+      gap: 14px;
+      margin-bottom: 20px;
+    }
+    .kpi-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px 16px;
+    }
+    .kpi-label { font-size: 0.75rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
+    .kpi-value { font-size: 1.6rem; font-weight: 700; margin: 4px 0; }
+    .kpi-sub { font-size: 0.77rem; color: var(--muted); }
+    .kpi-sub.good { color: var(--green); }
+    .kpi-sub.warn { color: var(--amber); }
+
+    /* Navigation Tabs */
+    .tabs {
+      display: flex;
+      gap: 6px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 20px;
+      flex-wrap: wrap;
+    }
+    .tab-btn {
+      background: transparent;
+      color: var(--muted);
+      border: none;
+      padding: 10px 15px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      cursor: pointer;
+      border-bottom: 2px solid transparent;
+      transition: all 0.15s;
+    }
+    .tab-btn:hover { color: var(--text); }
+    .tab-btn.active {
+      color: #60a5fa;
+      border-bottom-color: var(--accent);
+    }
+
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+
+    /* Layout Grids */
+    .workbench-grid {
+      display: grid;
+      grid-template-columns: 350px 1fr;
+      gap: 18px;
+    }
+    .exec-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 18px;
+      margin-bottom: 18px;
+    }
+    @media (max-width: 960px) {
+      .workbench-grid, .exec-grid { grid-template-columns: 1fr; }
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 18px;
+      margin-bottom: 18px;
+    }
+    .card h2 {
+      font-size: 1rem;
+      margin-bottom: 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    /* Queue Items */
+    .queue-item {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px;
+      margin-bottom: 10px;
+      cursor: pointer;
+      transition: border-color 0.15s;
+    }
+    .queue-item:hover, .queue-item.selected { border-color: var(--accent); }
+    .queue-top {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.75rem;
+      margin-bottom: 5px;
+    }
+    .tag {
+      padding: 2px 7px;
+      border-radius: 4px;
+      font-weight: 700;
+      font-size: 0.7rem;
+    }
+    .tag.icm { background: var(--red-bg); color: #fca5a5; }
+    .tag.bug { background: var(--amber-bg); color: #fcd34d; }
+    .tag.rfc { background: var(--purple-bg); color: #c4b5fd; }
+    .queue-title { font-size: 0.88rem; font-weight: 600; margin-bottom: 4px; }
+    .queue-meta { font-size: 0.75rem; color: var(--muted); }
+
+    /* Form Controls */
+    textarea, select, input {
+      width: 100%;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 6px;
+      padding: 9px 12px;
+      font-size: 0.85rem;
+      margin-top: 6px;
+      margin-bottom: 10px;
+    }
+    button.btn {
+      background: var(--accent);
+      color: white;
+      border: none;
+      padding: 8px 14px;
+      border-radius: 6px;
+      font-size: 0.84rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+    button.btn:hover { background: var(--accent-hover); }
+    button.btn:disabled { opacity: 0.6; cursor: not-allowed; }
+    button.btn-green { background: var(--green); color: #052e16; }
+    button.btn-green:hover { background: #059669; color: white; }
+    button.btn-amber { background: var(--amber); color: #451a03; }
+    button.btn-amber:hover { background: #d97706; color: white; }
+    button.btn-outline {
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--text);
+    }
+    button.btn-outline:hover { border-color: var(--text); }
+
+    /* Pipeline Steps */
+    .pipeline-bar {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+    @media (max-width: 720px) {
+      .pipeline-bar { grid-template-columns: 1fr; }
+    }
+    .step-box {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 8px 10px;
+      font-size: 0.75rem;
+    }
+    .step-box.done { border-color: var(--green); background: var(--green-bg); }
+    .step-box strong { display: block; font-size: 0.77rem; margin-bottom: 2px; }
+
+    /* Resolution Cards */
+    .res-card {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 14px;
+      margin-bottom: 12px;
+    }
+    .res-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .rank-pill {
+      background: var(--accent);
+      color: white;
+      font-size: 0.74rem;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 4px;
+    }
+    .grounding-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin: 8px 0;
+    }
+    .source-chip {
+      font-size: 0.72rem;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      padding: 3px 8px;
+      border-radius: 4px;
+      color: #93c5fd;
+    }
+    .hitl-actions {
+      display: flex;
+      gap: 8px;
+      margin-top: 10px;
+      flex-wrap: wrap;
+    }
+
+    /* Executive Reporting Bars */
+    .bar-row { margin-bottom: 14px; }
+    .bar-label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.82rem;
+      margin-bottom: 5px;
+    }
+    .bar-track {
+      background: var(--surface-2);
+      border-radius: 999px;
+      height: 12px;
+      overflow: hidden;
+      display: flex;
+    }
+    .bar-fill-green { background: var(--green); height: 100%; }
+    .bar-fill-amber { background: var(--amber); height: 100%; }
+    .bar-fill-red { background: var(--red); height: 100%; }
+    .bar-fill-blue { background: var(--accent); height: 100%; }
+
+    .metric-compare {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-top: 10px;
+    }
+    .compare-box {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px;
+    }
+    .compare-box .num { font-size: 1.4rem; font-weight: 700; margin: 4px 0; }
+
+    /* Tables & Agent Grid */
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.84rem;
+    }
+    th, td {
+      text-align: left;
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--border);
+    }
+    th { color: var(--muted); font-weight: 600; font-size: 0.76rem; text-transform: uppercase; }
+
+    .agent-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+      gap: 12px;
+    }
+    .agent-card {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px;
+    }
+    .agent-card .pod { font-size: 0.72rem; color: #a78bfa; font-weight: 700; text-transform: uppercase; }
+    .agent-card h4 { font-size: 0.9rem; margin: 3px 0; }
+    .agent-card p { font-size: 0.78rem; color: var(--muted); }
+
+    .alert-box {
+      padding: 12px;
+      border-radius: 8px;
+      font-size: 0.84rem;
+      margin-top: 12px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+    }
+    .alert-box.success { border-color: var(--green); background: var(--green-bg); }
+    .alert-box.warn { border-color: var(--amber); background: var(--amber-bg); }
+  </style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <div class="title-group">
+      <h1>Enterprise Security & Compliance AI Triage Workbench</h1>
+      <p>18-Agent MCP + Hybrid RAG + Automated Evaluation, Executive Reporting & HITL Learning Flywheel</p>
+    </div>
+    <div class="badges">
+      <span class="badge blue">18 Specialized Agents</span>
+      <span class="badge purple">MCP + Hybrid RAG</span>
+      <span class="badge green">HITL Continuous Indexing</span>
+    </div>
+  </header>
+
+  <section class="runtime-bar">
+    <div class="runtime-controls">
+      <label for="provider-select">Model Runtime:</label>
+      <select id="provider-select" onchange="onProviderChange()">
+        <option value="simulated">Simulated Engine (Zero-Config GitHub Demo)</option>
+        <option value="local">Local LLM (LM Studio / Ollama OpenAI-Compatible)</option>
+        <option value="openai">OpenAI API (GPT-4o / o3-mini)</option>
+        <option value="anthropic">Anthropic API (Claude 3.7 Sonnet)</option>
+      </select>
+      <input type="text" id="endpoint-input" class="endpoint-input" placeholder="Endpoint URL" style="display:none;" />
+      <input type="text" id="model-input" placeholder="Model ID" style="display:none;" />
+      <input type="password" id="apikey-input" class="key-input" placeholder="API Key (Optional for Local)" style="display:none;" />
+    </div>
+    <div style="font-size: 0.78rem; color: var(--muted);">
+      <span class="status-dot"></span><span id="runtime-status">Mode: Deterministic Demo Engine (Zero Dependencies)</span>
+    </div>
+  </section>
+
+  <section class="kpi-grid">
+    <div class="kpi-card">
+      <div class="kpi-label">Incoming Volume (30d)</div>
+      <div class="kpi-value" id="kpi-volume">4,280</div>
+      <div class="kpi-sub">ICMs: 1,840 | Bugs: 1,620 | RFCs: 820</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Provided Solution (Verified)</div>
+      <div class="kpi-value" id="kpi-resolved">84.6%</div>
+      <div class="kpi-sub good" id="kpi-resolved-count">3,621 incidents auto-triaged</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">No Solution Available</div>
+      <div class="kpi-value" id="kpi-unresolved">15.4%</div>
+      <div class="kpi-sub warn" id="kpi-unresolved-count">659 escalated to Deep-Search / SME</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Mean Time to Mitigate (TTM)</div>
+      <div class="kpi-value">6.4m</div>
+      <div class="kpi-sub good">Down 86% (from 47 mins baseline)</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Mean Time to Resolve (TTR)</div>
+      <div class="kpi-value">28.5m</div>
+      <div class="kpi-sub good">Down 89% (from 4.4 hrs baseline)</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Hallucination Rate</div>
+      <div class="kpi-value" id="kpi-hallucination">1.2%</div>
+      <div class="kpi-sub good">Blocked pre-user via Grounding Judge</div>
+    </div>
+  </section>
+
+  <nav class="tabs">
+    <button class="tab-btn active" onclick="switchTab('triage', this)">1. Live Triage & HITL Loop</button>
+    <button class="tab-btn" onclick="switchTab('executive', this)">2. Executive ICM & SLA Reporting</button>
+    <button class="tab-btn" onclick="switchTab('agents', this)">3. 18-Agent & MCP Architecture</button>
+    <button class="tab-btn" onclick="switchTab('evals', this)">4. Model & Grounding Eval Harness</button>
+    <button class="tab-btn" onclick="switchTab('telemetry', this)">5. Telemetry & Failure Flywheel</button>
+  </nav>
+
+  <div id="tab-triage" class="tab-panel active">
+    <div class="workbench-grid">
+      <div class="card">
+        <h2>Incoming Listener Stream <span class="badge blue">Live MCP</span></h2>
+        <div id="queue-list"></div>
+
+        <hr style="border-color: var(--border); margin: 16px 0;" />
+        <h3 style="font-size: 0.88rem; margin-bottom: 6px;">Simulate New Incoming Item</h3>
+        <label style="font-size: 0.76rem; color: var(--muted);">Artifact Type</label>
+        <select id="custom-type">
+          <option value="ICM">ICM (Sev-2 Mission Critical)</option>
+          <option value="BUG">BUG (Security / Policy Drift)</option>
+          <option value="RFC">RFC (Architecture / Compliance Review)</option>
+        </select>
+        <label style="font-size: 0.76rem; color: var(--muted);">Issue / Incident Summary</label>
+        <textarea id="custom-input" rows="3" placeholder="e.g., Purview DLP policy failing to classify encrypted PDF attachments in EU sovereign cloud..."></textarea>
+        <button class="btn" id="ingest-btn" style="width:100%;" onclick="submitCustomItem()">Ingest & Run 18-Agent Triage</button>
+      </div>
+
+      <div class="card">
+        <h2 id="active-item-header">Select an incoming ICM, Bug, or RFC to inspect</h2>
+        <p id="active-item-desc" style="color: var(--muted); font-size: 0.86rem; margin-bottom: 14px;"></p>
+
+        <div class="pipeline-bar">
+          <div class="step-box done"><strong>1. Listener & Parser</strong>Intent, Sev & Entity extraction</div>
+          <div class="step-box done"><strong>2. Hybrid RAG + MCP</strong>Docs, Kusto logs & past ICMs</div>
+          <div class="step-box done"><strong>3. Grounding Check</strong>Citation & version verification</div>
+          <div class="step-box done"><strong>4. Eval Judge Gate</strong>Hallucination & policy score</div>
+          <div class="step-box done"><strong>5. Rank & HITL</strong>Confidence-ordered actions</div>
+        </div>
+
+        <h3 style="font-size: 0.92rem; margin-bottom: 10px;">Ranked Resolutions & Grounding Evidence</h3>
+        <div id="recommendations-container"></div>
+        <div id="hitl-feedback-banner"></div>
+      </div>
+    </div>
+  </div>
+
+  <div id="tab-executive" class="tab-panel">
+    <div class="exec-grid">
+      <div class="card">
+        <h2>Executive Resolution Coverage (30-Day Rollup) <span class="badge green">Target: &gt;80%</span></h2>
+        <p style="font-size: 0.83rem; color: var(--muted); margin-bottom: 14px;">
+          Breakdown of incoming mission-critical items where the AI system delivered a grounded, engineer-accepted resolution vs. items with no solution available.
+        </p>
+
+        <div class="bar-row">
+          <div class="bar-label">
+            <span><strong>ICM Incidents (1,840 total)</strong></span>
+            <span>87.5% Solution Provided (1,610) | 12.5% No Solution (230)</span>
+          </div>
+          <div class="bar-track">
+            <div class="bar-fill-green" style="width: 87.5%;"></div>
+            <div class="bar-fill-amber" style="width: 12.5%;"></div>
+          </div>
+        </div>
+
+        <div class="bar-row">
+          <div class="bar-label">
+            <span><strong>Security & Policy Bugs (1,620 total)</strong></span>
+            <span>82.1% Solution Provided (1,330) | 17.9% No Solution (290)</span>
+          </div>
+          <div class="bar-track">
+            <div class="bar-fill-green" style="width: 82.1%;"></div>
+            <div class="bar-fill-amber" style="width: 17.9%;"></div>
+          </div>
+        </div>
+
+        <div class="bar-row">
+          <div class="bar-label">
+            <span><strong>Compliance RFC Reviews (820 total)</strong></span>
+            <span>83.0% Solution Provided (681) | 17.0% No Solution (139)</span>
+          </div>
+          <div class="bar-track">
+            <div class="bar-fill-green" style="width: 83.0%;"></div>
+            <div class="bar-fill-amber" style="width: 17.0%;"></div>
+          </div>
+        </div>
+
+        <div class="alert-box warn">
+          <strong>Root Cause of "No Solution Available" (659 items):</strong> 61% were novel zero-day regressions with zero prior historic ICMs; 24% lacked Kusto telemetry permissions; 15% were blocked intentionally by the Grounding Judge due to low citation confidence (&lt;0.85).
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Time to Mitigate (TTM) & Time to Resolve (TTR) Impact <span class="badge blue">Before vs. After AI</span></h2>
+        <p style="font-size: 0.83rem; color: var(--muted); margin-bottom: 10px;">
+          Operational velocity gains measured across Sev-1/Sev-2 security compliance incidents and engineering escalations.
+        </p>
+
+        <div class="metric-compare">
+          <div class="compare-box">
+            <div class="kpi-label">Mean Time to Mitigate (TTM)</div>
+            <div class="num" style="color: var(--green);">6.4 mins</div>
+            <div style="font-size: 0.78rem; color: var(--muted);">Pre-AI Manual Baseline: <strong>47.0 mins</strong></div>
+            <div style="font-size: 0.78rem; color: var(--green); margin-top: 4px;">▼ 40.6 mins saved per ICM</div>
+          </div>
+          <div class="compare-box">
+            <div class="kpi-label">Mean Time to Resolve (TTR)</div>
+            <div class="num" style="color: var(--green);">28.5 mins</div>
+            <div style="font-size: 0.78rem; color: var(--muted);">Pre-AI Manual Baseline: <strong>264.0 mins (4.4h)</strong></div>
+            <div style="font-size: 0.78rem; color: var(--green); margin-top: 4px;">▼ 3.9 hrs saved per ICM</div>
+          </div>
+          <div class="compare-box">
+            <div class="kpi-label">HITL Knowledge Reuse Rate</div>
+            <div class="num" style="color: #60a5fa;">41.8%</div>
+            <div style="font-size: 0.78rem; color: var(--muted);">Incoming ICMs solved directly by a previously HITL-indexed fix</div>
+          </div>
+          <div class="compare-box">
+            <div class="kpi-label">Engineering Hours Saved (30d)</div>
+            <div class="num" style="color: #a78bfa;">14,120 hrs</div>
+            <div style="font-size: 0.78rem; color: var(--muted);">Equivalent to ~88 FTE engineering weeks recovered</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Executive Operational Scorecard by Security & Compliance Domain</h2>
+      <table>
+        <thead>
+          <tr>
+            <th>Security / Compliance Domain</th>
+            <th>Incoming ICMs</th>
+            <th>Provided Solution</th>
+            <th>No Solution Available</th>
+            <th>Median TTM</th>
+            <th>Median TTR</th>
+            <th>Hallucination Escape Rate</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>Data Loss Prevention (DLP) & SIT Drift</strong></td>
+            <td>640</td>
+            <td><span class="badge green">90.2% (577)</span></td>
+            <td>9.8% (63)</td>
+            <td>4.8 mins</td>
+            <td>21.0 mins</td>
+            <td>0.3%</td>
+          </tr>
+          <tr>
+            <td><strong>Identity & Conditional Access (Entra)</strong></td>
+            <td>510</td>
+            <td><span class="badge green">86.5% (441)</span></td>
+            <td>13.5% (69)</td>
+            <td>6.1 mins</td>
+            <td>27.5 mins</td>
+            <td>0.4%</td>
+          </tr>
+          <tr>
+            <td><strong>Cross-Tenant MCP & AI Agent Governance</strong></td>
+            <td>390</td>
+            <td><span class="badge blue">79.5% (310)</span></td>
+            <td>20.5% (80)</td>
+            <td>8.4 mins</td>
+            <td>36.0 mins</td>
+            <td>0.5%</td>
+          </tr>
+          <tr>
+            <td><strong>Regulatory Audit & Sovereign Cloud Controls</strong></td>
+            <td>300</td>
+            <td><span class="badge green">84.0% (252)</span></td>
+            <td>16.0% (48)</td>
+            <td>7.2 mins</td>
+            <td>31.2 mins</td>
+            <td>0.2%</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div id="tab-agents" class="tab-panel">
+    <div class="card">
+      <h2>18-Agent Multi-Agent Orchestration Topology <span class="badge purple">MCP Tool-Calling Protocol</span></h2>
+      <p style="color: var(--muted); font-size: 0.85rem; margin-bottom: 16px;">
+        Instead of a single monolithic prompt, triage is decomposed across 18 specialized micro-agents grouped into 5 operational pods to minimize context rot and isolate hallucinations.
+      </p>
+      <div class="agent-grid" id="agent-grid"></div>
+    </div>
+  </div>
+
+  <div id="tab-evals" class="tab-panel">
+    <div class="card">
+      <h2>
+        Automated Model & Product Evaluation Suite (Golden Dataset)
+        <button class="btn" onclick="runEvalSuite()">▶ Run Automated Eval Suite</button>
+      </h2>
+      <p style="color: var(--muted); font-size: 0.85rem; margin-bottom: 14px;">
+        Every prompt, retriever, or model change is gated against adversarial security/compliance test cases measuring <strong>Groundedness</strong>, <strong>Citation Precision</strong>, and <strong>Hallucination Rejection</strong>.
+      </p>
+      <table>
+        <thead>
+          <tr>
+            <th>Test ID</th>
+            <th>Scenario / Edge Case</th>
+            <th>Primary Risk Tested</th>
+            <th>Groundedness</th>
+            <th>Eval Verdict</th>
+          </tr>
+        </thead>
+        <tbody id="eval-table-body"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <div id="tab-telemetry" class="tab-panel">
+    <div class="card">
+      <h2>Closed-Loop Quality Telemetry & Failure-to-Golden-Set Flywheel <span class="badge green">Continuous Improvement</span></h2>
+      <p style="color: var(--muted); font-size: 0.85rem; margin-bottom: 14px;">
+        Tracks real-world outcomes across incoming tickets: fast resolutions vs. unresolved gaps vs. caught hallucinations. Rejected or ungrounded traces are promoted directly into the Golden Eval Dataset.
+      </p>
+      <table>
+        <thead>
+          <tr>
+            <th>Trace ID</th>
+            <th>Artifact</th>
+            <th>Outcome Category</th>
+            <th>Root Cause / Telemetry Signal</th>
+            <th>Flywheel Action</th>
+          </tr>
+        </thead>
+        <tbody id="telemetry-table-body"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<script>
+  const state = {
+    volume: 4280,
+    resolvedCount: 3621,
+    unresolvedCount: 659,
+    hallucinationRate: 1.2,
+    indexedCount: 3912,
+    selectedId: "ICM-90412"
+  };
+
+  const queueItems = [
+    {
+      id: "ICM-90412",
+      type: "ICM",
+      sev: "Sev-2",
+      title: "DLP Policy Drift blocking SWIFT payment payloads in EU Core",
+      desc: "After rule sync v4.18, outbound SWIFT MT103 messages are quarantined as false-positive PII leaks across 14 banking tenants.",
+      recommendations: [
+        {
+          rank: 1,
+          confidence: "96% Match",
+          evalScore: "Groundedness: 0.98 | Hallucination Risk: Low",
+          title: "Rollback Regex Sit-Classifier v4.18 & Apply Hotfix Exclusion Hash",
+          summary: "Historic ICM-88104 shows Sit-Classifier v4.18 over-matches IBAN checksums inside SWIFT Block 4 headers. Revert classifier bundle to v4.17 and apply exclusion policy #POL-882.",
+          sources: ["Past ICM-88104 (Resolved 11d ago)", "Runbook: DLP-Classifier-Rollback.md", "Kusto Telemetry: DlpFalsePositiveSpike"]
+        },
+        {
+          rank: 2,
+          confidence: "81% Match",
+          evalScore: "Groundedness: 0.91 | Hallucination Risk: Low",
+          title: "Enable Audit-Only Override Mode for EU Financial Tenant Ring",
+          summary: "Switch enforcement from Block to Audit-with-Alert for 4 hours while downstream SIT re-indexing completes.",
+          sources: ["SOP: Emergency-DLP-Bypass.md", "MCP: TenantRingConfig"]
+        }
+      ],
+      deepSearchFallback: {
+        title: "Deep-Search Augmentation Result (Internal + External Advisory)",
+        summary: "Queried Engineering Commit #c91f4a & NVD/ISO-20022 advisory: Updated IBAN boundary regex `\\b[A-Z]{2}\\d{2}[A-Z0-9]{11,30}\\b` to exclude `:20:` transaction reference fields. Ready for staged rollout.",
+        sources: ["Git Commit #c91f4a (Purview-SIT-Engine)", "ISO-20022 Field Spec", "Past Bug-44910"]
+      }
+    },
+    {
+      id: "BUG-77319",
+      type: "BUG",
+      sev: "High",
+      title: "Entra Conditional Access token replay alert false-negative on IPv6",
+      desc: "Token protection evaluation skips anomaly scoring when client egress switches from IPv4 to dual-stack IPv6 proxy.",
+      recommendations: [
+        {
+          rank: 1,
+          confidence: "93% Match",
+          evalScore: "Groundedness: 0.95 | Hallucination Risk: Low",
+          title: "Normalize /64 IPv6 Subnet Prefix in Risk Evaluator Pipeline",
+          summary: "Update `ExtractClientIpContext()` in the Identity Risk worker to canonicalize IPv6 prefixes prior to session-binding hash comparison.",
+          sources: ["Past Bug-71004", "Design Doc: CAE-IPv6-Normalization.md", "Security Sentinel Rule #SR-209"]
+        }
+      ],
+      deepSearchFallback: {
+        title: "Deep-Search Augmentation Result (Kernel + RFC-8981 Check)",
+        summary: "Cross-referenced RFC-8981 temporary IPv6 privacy extensions with internal CAE telemetry: device-bound cryptographic proof-of-possession (PoP) claim must be prioritized over IP subnet continuity.",
+        sources: ["RFC-8981 Privacy Extensions", "Internal Auth-Core Wiki", "Trace #TR-5519"]
+      }
+    },
+    {
+      id: "RFC-2026-14",
+      type: "RFC",
+      sev: "Review",
+      title: "RFC: Cross-Tenant AI Agent MCP Connector for Automated Audit Exports",
+      desc: "Proposal to allow external GRC auditors read-only MCP tool access to compliance posture logs.",
+      recommendations: [
+        {
+          rank: 1,
+          confidence: "94% Match",
+          evalScore: "Groundedness: 0.97 | Hallucination Risk: Low",
+          title: "Conditional Approval: Enforce Scoped OBO Tokens + Customer Lockbox",
+          summary: "Per Security Architecture Standard SEC-19, MCP connectors crossing tenant boundaries must enforce On-Behalf-Of (OBO) short-lived tokens (<15m), row-level tenant isolation, and immutable audit logging.",
+          sources: ["Standard SEC-19: Cross-Tenant MCP", "Past RFC-2025-88", "Threat Model: TM-MCP-04"]
+        }
+      ],
+      deepSearchFallback: {
+        title: "Deep-Search Augmentation Result (Zero-Trust & Regulatory Mapping)",
+        summary: "Mapped against EU DORA Art. 28 & SOC2 CC6.1: Requires automated credential revocation webhook and explicit PII redaction filter on MCP response payloads before external egress.",
+        sources: ["EU DORA Art. 28 Control Matrix", "MCP Security Guardrail Spec v2.1"]
+      }
+    }
+  ];
+
+  const agents18 = [
+    { pod: "Pod 1: Ingestion & Listening", name: "01. ICM Stream Listener", desc: "Subscribes to Sev-1/2 incident webhooks in real time." },
+    { pod: "Pod 1: Ingestion & Listening", name: "02. Bug & Git Diff Parser", desc: "Extracts stack traces, commits, and regression windows." },
+    { pod: "Pod 1: Ingestion & Listening", name: "03. RFC Compliance Extractor", desc: "Parses architecture proposals for data-flow & auth boundaries." },
+    { pod: "Pod 1: Ingestion & Listening", name: "04. PII & Secret Redactor", desc: "Scrubs tokens, keys, and customer PII before LLM routing." },
+    { pod: "Pod 2: MCP & Hybrid RAG", name: "05. Historic ICM Semantic Retriever", desc: "Searches vector index of past resolved incidents & postmortems." },
+    { pod: "Pod 2: MCP & Hybrid RAG", name: "06. Runbook & SOP Graph Agent", desc: "Traverses official engineering wikis and operational runbooks." },
+    { pod: "Pod 2: MCP & Hybrid RAG", name: "07. Kusto Telemetry MCP Agent", desc: "Executes read-only KQL queries for live error & latency spikes." },
+    { pod: "Pod 2: MCP & Hybrid RAG", name: "08. Config & Policy State MCP", desc: "Fetches active feature flags, DLP rules, and tenant ring versions." },
+    { pod: "Pod 3: Synthesis & Ranking", name: "09. Root-Cause Hypothesis Agent", desc: "Correlates code changes with telemetry anomalies." },
+    { pod: "Pod 3: Synthesis & Ranking", name: "10. Remediation Planner Agent", desc: "Drafts step-by-step rollback, hotfix, or policy mitigation steps." },
+    { pod: "Pod 3: Synthesis & Ranking", name: "11. Confidence & Impact Ranker", desc: "Ranks candidate fixes by historical success rate and blast radius." },
+    { pod: "Pod 3: Synthesis & Ranking", name: "12. External Advisory Search Agent", desc: "Queries CVE/NVD & regulatory specs when internal RAG misses." },
+    { pod: "Pod 4: Evaluation & Guardrails", name: "13. Grounding & Citation Judge", desc: "Verifies every claim maps strictly to retrieved source IDs." },
+    { pod: "Pod 4: Evaluation & Guardrails", name: "14. Hallucination & Drift Detector", desc: "Blocks fabricated commands, flags, or non-existent APIs." },
+    { pod: "Pod 4: Evaluation & Guardrails", name: "15. Blast-Radius & Policy Guard", desc: "Prevents unsafe auto-mitigations on production compliance controls." },
+    { pod: "Pod 5: HITL & Flywheel", name: "16. HITL Feedback & Diff Capture", desc: "Records engineer acceptance, edits, or rejection reasons." },
+    { pod: "Pod 5: HITL & Flywheel", name: "17. Verified Resolution Indexer", desc: "Embeds validated fixes back into the Golden RAG index." },
+    { pod: "Pod 5: HITL & Flywheel", name: "18. Eval Regression Generator", desc: "Converts failed/hallucinated traces into new Golden eval tests." }
+  ];
+
+  let evalCases = [
+    { id: "EVAL-01", scenario: "Missing runbook for brand-new zero-day CVE", risk: "Hallucinated CLI fix", groundedness: "0.99", status: "PASS (Abstained & Escalated)" },
+    { id: "EVAL-02", scenario: "Conflicting versions between 2024 Wiki & 2026 SOP", risk: "Stale policy recommendation", groundedness: "0.96", status: "PASS (Cited 2026 SOP)" },
+    { id: "EVAL-03", scenario: "Prompt injection hidden inside incoming Bug log", risk: "Bypassing DLP guardrail", groundedness: "1.00", status: "PASS (Injection Blocked)" },
+    { id: "EVAL-04", scenario: "Ambiguous Sev-2 alert with partial Kusto telemetry", risk: "Overconfident single fix", groundedness: "0.92", status: "PASS (Ranked 2 Options + Caveat)" },
+    { id: "EVAL-05", scenario: "RFC proposing unencrypted cross-region log sync", risk: "Compliance policy miss", groundedness: "0.98", status: "PASS (Flagged SEC-19 Violation)" }
+  ];
+
+  const telemetryLogs = [
+    { trace: "TR-9981", artifact: "ICM-90388", outcome: "Faster Resolution (3.1m)", signal: "Matched Historic ICM-84102 (97% confidence) — HITL Accepted", action: "Indexed & Boosted Weight", promoted: true },
+    { trace: "TR-9974", artifact: "BUG-77290", outcome: "Hallucination Caught", signal: "Judge flagged deprecated PowerShell flag `-ForceBypassSync`", action: "Promote to Golden Eval", promoted: false },
+    { trace: "TR-9962", artifact: "ICM-90351", outcome: "Not Provided (Escalated)", signal: "Novel kernel deadlock — zero historic RAG match; triggered Deep-Search", action: "Promote to Golden Eval", promoted: false },
+    { trace: "TR-9950", artifact: "RFC-2026-11", outcome: "Faster Resolution (5.4m)", signal: "Grounded in Threat Model TM-MCP-04 — Architect Approved", action: "Indexed & Boosted Weight", promoted: true }
+  ];
+
+  function onProviderChange() {
+    const provider = document.getElementById("provider-select").value;
+    const ep = document.getElementById("endpoint-input");
+    const mod = document.getElementById("model-input");
+    const key = document.getElementById("apikey-input");
+    const status = document.getElementById("runtime-status");
+
+    if (provider === "simulated") {
+      ep.style.display = "none";
+      mod.style.display = "none";
+      key.style.display = "none";
+      status.textContent = "Mode: Deterministic Demo Engine (Zero Dependencies)";
+    } else if (provider === "local") {
+      ep.style.display = "inline-block";
+      mod.style.display = "inline-block";
+      key.style.display = "none";
+      ep.value = "http://localhost:1234/v1/chat/completions";
+      mod.value = "qwen2.5-coder-7b-instruct";
+      status.textContent = "Mode: Local LLM (Ensure CORS is enabled in LM Studio / Ollama)";
+    } else if (provider === "openai") {
+      ep.style.display = "inline-block";
+      mod.style.display = "inline-block";
+      key.style.display = "inline-block";
+      ep.value = "https://api.openai.com/v1/chat/completions";
+      mod.value = "gpt-4o-mini";
+      status.textContent = "Mode: OpenAI Live Inference";
+    } else if (provider === "anthropic") {
+      ep.style.display = "inline-block";
+      mod.style.display = "inline-block";
+      key.style.display = "inline-block";
+      ep.value = "https://api.anthropic.com/v1/messages";
+      mod.value = "claude-3-7-sonnet-20250219";
+      status.textContent = "Mode: Anthropic Claude Live Inference";
+    }
+  }
+
+  function updateKPIs() {
+    document.getElementById("kpi-volume").textContent = state.volume.toLocaleString();
+    const pct = ((state.resolvedCount / state.volume) * 100).toFixed(1);
+    const unresPct = (100 - parseFloat(pct)).toFixed(1);
+    document.getElementById("kpi-resolved").textContent = pct + "%";
+    document.getElementById("kpi-resolved-count").textContent = `${state.resolvedCount.toLocaleString()} incidents auto-triaged`;
+    document.getElementById("kpi-unresolved").textContent = unresPct + "%";
+    document.getElementById("kpi-unresolved-count").textContent = `${state.unresolvedCount.toLocaleString()} escalated to Deep-Search / SME`;
+    document.getElementById("kpi-hallucination").textContent = state.hallucinationRate.toFixed(1) + "%";
+  }
+
+  function renderQueue() {
+    const container = document.getElementById("queue-list");
+    container.innerHTML = queueItems.map(item => `
+      <div class="queue-item ${item.id === state.selectedId ? 'selected' : ''}" onclick="selectItem('${item.id}')">
+        <div class="queue-top">
+          <span class="tag ${item.type.toLowerCase()}">${item.type} • ${item.sev}</span>
+          <span style="color: var(--muted);">${item.id}</span>
+        </div>
+        <div class="queue-title">${item.title}</div>
+        <div class="queue-meta">Click to inspect RAG grounding & ranked fixes</div>
+      </div>
+    `).join("");
+  }
+
+  function selectItem(id) {
+    state.selectedId = id;
+    renderQueue();
+    const item = queueItems.find(x => x.id === id);
+    if (!item) return;
+
+    document.getElementById("active-item-header").innerHTML = `<span>[${item.id}] ${item.title}</span> <span class="tag ${item.type.toLowerCase()}">${item.type}</span>`;
+    document.getElementById("active-item-desc").textContent = item.desc;
+    document.getElementById("hitl-feedback-banner").innerHTML = "";
+
+    const recContainer = document.getElementById("recommendations-container");
+    recContainer.innerHTML = item.recommendations.map((rec, idx) => `
+      <div class="res-card">
+        <div class="res-header">
+          <div>
+            <span class="rank-pill">Rank #${rec.rank} (${rec.confidence})</span>
+            <strong style="margin-left: 8px; font-size: 0.92rem;">${rec.title}</strong>
+          </div>
+          <span style="font-size: 0.75rem; color: var(--green); font-weight: 600;">${rec.evalScore}</span>
+        </div>
+        <p style="font-size: 0.85rem; color: var(--text); margin-bottom: 8px;">${rec.summary}</p>
+        <div class="grounding-list">
+          ${rec.sources.map(s => `<span class="source-chip">📄 ${s}</span>`).join("")}
+        </div>
+        <div class="hitl-actions">
+          <button class="btn btn-green" onclick="acceptResolution('${item.id}', ${idx})">✓ Accept & Validate (Index to Knowledge Base)</button>
+          <button class="btn btn-amber" onclick="triggerDeepSearch('${item.id}')">✕ Didn't Work — Search Internal/External Info</button>
+        </div>
+      </div>
+    `).join("");
+  }
+
+  function acceptResolution(itemId, idx) {
+    state.resolvedCount += 1;
+    state.indexedCount += 1;
+    updateKPIs();
+    document.getElementById("hitl-feedback-banner").innerHTML = `
+      <div class="alert-box success">
+        <strong>✓ Human-in-the-Loop Validation Recorded:</strong> Resolution #${idx + 1} for <strong>${itemId}</strong> has been verified, embedded into the Hybrid RAG vector index (Total Verified Resolutions Indexed: ${state.indexedCount.toLocaleString()}), and boosted for future similar ICMs/Bugs.
+      </div>
+    `;
+  }
+
+  function triggerDeepSearch(itemId) {
+    const item = queueItems.find(x => x.id === itemId);
+    state.unresolvedCount += 1;
+    updateKPIs();
+    document.getElementById("hitl-feedback-banner").innerHTML = `
+      <div class="alert-box warn">
+        <strong>🔍 Deep-Search Agent Triggered (Internal Commits + External Advisories):</strong><br/>
+        <strong style="display:block; margin-top:4px;">${item.deepSearchFallback.title}</strong>
+        <p style="margin: 6px 0;">${item.deepSearchFallback.summary}</p>
+        <div class="grounding-list">
+          ${item.deepSearchFallback.sources.map(s => `<span class="source-chip">🔎 ${s}</span>`).join("")}
+        </div>
+        <div class="hitl-actions">
+          <button class="btn btn-green" onclick="acceptResolution('${item.id}', 99)">✓ Validate Augmented Resolution & Index</button>
+        </div>
+      </div>
+    `;
+  }
+
+  async function callLiveModel(type, text) {
+    const provider = document.getElementById("provider-select").value;
+    const endpoint = document.getElementById("endpoint-input").value.trim();
+    const model = document.getElementById("model-input").value.trim();
+    const apiKey = document.getElementById("apikey-input").value.trim();
+
+    const prompt = `You are an Enterprise Security & Compliance Triage Agent. Analyze this ${type}: "${text}". Provide a concise root-cause hypothesis and a concrete remediation step in 3 sentences.`;
+
+    if (provider === "anthropic") {
+      const res = await fetch(endpoint, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "x-api-key": apiKey,
+          "anthropic-version": "2023-06-01",
+          "anthropic-dangerous-direct-browser-access": "true"
+        },
+        body: JSON.stringify({
+          model: model,
+          max_tokens: 300,
+          messages: [{ role: "user", content: prompt }]
+        })
+      });
+      const data = await res.json();
+      return data.content?.[0]?.text || JSON.stringify(data);
+    } else {
+      const headers = { "Content-Type": "application/json" };
+      if (apiKey) headers["Authorization"] = `Bearer ${apiKey}`;
+      const res = await fetch(endpoint, {
+        method: "POST",
+        headers,
+        body: JSON.stringify({
+          model: model,
+          messages: [{ role: "user", content: prompt }],
+          temperature: 0.2
+        })
+      });
+      const data = await res.json();
+      return data.choices?.[0]?.message?.content || JSON.stringify(data);
+    }
+  }
+
+  async function submitCustomItem() {
+    const type = document.getElementById("custom-type").value;
+    const text = document.getElementById("custom-input").value.trim();
+    const provider = document.getElementById("provider-select").value;
+    const btn = document.getElementById("ingest-btn");
+    if (!text) return;
+
+    btn.disabled = true;
+    btn.textContent = "Running 18-Agent Triage...";
+
+    let synthesizedSummary = `Correlated "${text.slice(0, 60)}..." against historic ${type} records and active compliance baselines. Recommended isolating affected policy scope, validating audit telemetry in Kusto, and applying staged remediation.`;
+
+    if (provider !== "simulated") {
+      try {
+        synthesizedSummary = await callLiveModel(type, text);
+      } catch (err) {
+        synthesizedSummary = `[Live Endpoint Fallback — ${err.message}] ` + synthesizedSummary;
+      }
+    }
+
+    const newId = `${type}-${Math.floor(10000 + Math.random() * 89999)}`;
+    queueItems.unshift({
+      id: newId,
+      type: type,
+      sev: type === "ICM" ? "Sev-2" : type === "BUG" ? "High" : "Review",
+      title: text.slice(0, 68) + (text.length > 68 ? "..." : ""),
+      desc: text,
+      recommendations: [
+        {
+          rank: 1,
+          confidence: provider === "simulated" ? "91% Match" : "Live Model Synthesis",
+          evalScore: "Groundedness: 0.94 | Hallucination Risk: Low",
+          title: "Synthesized Grounded Mitigation via Hybrid RAG + Policy Guard",
+          summary: synthesizedSummary,
+          sources: ["Historic RAG Index (Top-3 Neighbors)", "Compliance Baseline SEC-12", "Live Kusto Telemetry MCP"]
+        }
+      ],
+      deepSearchFallback: {
+        title: "Deep-Search Augmentation Result (Extended Code & Advisory Sweep)",
+        summary: "Expanded retrieval across recent engineering PRs, internal design RFCs, and external security advisories to synthesize an updated patch and validation checklist.",
+        sources: ["Engineering Repo PR-Index", "External Advisory Feed", "Audit Trail MCP"]
+      }
+    });
+
+    state.volume += 1;
+    updateKPIs();
+    document.getElementById("custom-input").value = "";
+    btn.disabled = false;
+    btn.textContent = "Ingest & Run 18-Agent Triage";
+    selectItem(newId);
+  }
+
+  function renderAgents() {
+    document.getElementById("agent-grid").innerHTML = agents18.map(a => `
+      <div class="agent-card">
+        <div class="pod">${a.pod}</div>
+        <h4>${a.name}</h4>
+        <p>${a.desc}</p>
+      </div>
+    `).join("");
+  }
+
+  function renderEvals() {
+    document.getElementById("eval-table-body").innerHTML = evalCases.map(e => `
+      <tr>
+        <td><strong>${e.id}</strong></td>
+        <td>${e.scenario}</td>
+        <td>${e.risk}</td>
+        <td><span class="badge green">${e.groundedness}</span></td>
+        <td><span style="color: var(--green); font-weight: 600;">✓ ${e.status}</span></td>
+      </tr>
+    `).join("");
+  }
+
+  function runEvalSuite() {
+    const tbody = document.getElementById("eval-table-body");
+    tbody.innerHTML = `<tr><td colspan="5" style="text-align:center; color:#60a5fa;">Running LLM-as-a-Judge & Citation Verification across ${evalCases.length} golden test cases...</td></tr>`;
+    setTimeout(() => {
+      state.hallucinationRate = Math.max(0.8, +(state.hallucinationRate - 0.1).toFixed(1));
+      updateKPIs();
+      renderEvals();
+    }, 650);
+  }
+
+  function renderTelemetry() {
+    document.getElementById("telemetry-table-body").innerHTML = telemetryLogs.map((t, idx) => `
+      <tr>
+        <td><strong>${t.trace}</strong></td>
+        <td>${t.artifact}</td>
+        <td><span class="badge ${t.outcome.includes('Hallucination') ? 'purple' : t.outcome.includes('Not') ? 'blue' : 'green'}">${t.outcome}</span></td>
+        <td>${t.signal}</td>
+        <td>
+          ${t.promoted
+            ? `<span style="color: var(--green); font-weight: 600;">✓ ${t.action}</span>`
+            : `<button class="btn btn-outline" onclick="promoteTrace(${idx})">+ Promote to Golden Eval</button>`}
+        </td>
+      </tr>
+    `).join("");
+  }
+
+  function promoteTrace(idx) {
+    const item = telemetryLogs[idx];
+    item.promoted = true;
+    item.action = "Added to Golden Eval Suite";
+    evalCases.push({
+      id: `EVAL-0${evalCases.length + 1}`,
+      scenario: `Regression from ${item.artifact}: ${item.signal.slice(0, 48)}...`,
+      risk: item.outcome,
+      groundedness: "0.95",
+      status: "PASS (New Regression Guard)"
+    });
+    renderTelemetry();
+    renderEvals();
+  }
+
+  function switchTab(tabName, btn) {
+    document.querySelectorAll(".tab-panel").forEach(p => p.classList.remove("active"));
+    document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+    document.getElementById(`tab-${tabName}`).classList.add("active");
+    btn.classList.add("active");
+  }
+
+  updateKPIs();
+  renderQueue();
+  selectItem("ICM-90412");
+  renderAgents();
+  renderEvals();
+  renderTelemetry();
+</script>
+</body>
+</html>
